@@ -1,79 +1,97 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Local Storage</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      margin: 20px;
+<h2 align="center">t2a22-local-storage-hayden.html</h2>
+
+<p>
+  <a href="https://www.w3schools.com/js/js_api_web_storage.asp">
+    Good reference to Web Storage (localStorage)
+  </a>
+</p>
+
+<label for="textInput">New to-do item:</label>
+<input id="textInput" type="text" maxlength="100"
+       placeholder="Write here to store">
+
+<button id="storeBtn">Add Task</button>
+<button id="retrieveBtn">Load Tasks</button>
+<button id="clearBtn">Clear All</button>
+
+<ul id="outputList"></ul>
+<p id="status" role="status" aria-live="polite"></p>
+
+<script>
+  const textInput = document.getElementById("textInput");
+  const outputList = document.getElementById("outputList");
+  const status = document.getElementById("status");
+  const storageKey = "savedTasks";
+
+  function getTasks() {
+    try {
+      return JSON.parse(localStorage.getItem(storageKey)) ?? [];
+    } catch {
+      return [];
     }
-    #outputDiv {
-      margin-top: 15px;
-      padding: 10px;
-      border: 1px solid #ccc;
-      width: 400px;
-      min-height: 40px;
-      background: #f9f9f9;
-    }
-    input[type="text"] {
-      width: 300px;
-      padding: 4px;
-    }
-    button {
-      margin: 5px 5px 5px 0;
-      padding: 4px 10px;
-    }
-  </style>
-</head>
-<body>
-  <h2 align="center">t2a22-local-storage-fred.html</h2>
+  }
 
-  <p>
-    <a href="https://www.w3schools.com/js/js_api_web_storage.asp">
-      Good reference to Web Storage (localStorage)
-    </a>
-  </p>
+  function saveTasks(tasks) {
+    localStorage.setItem(storageKey, JSON.stringify(tasks));
+  }
 
-  <p>Use local storage to make a to-do list Text example:</p>
+  function renderTasks() {
+    const tasks = getTasks();
+    outputList.replaceChildren();
 
-  <input id="textInput" type="text" placeholder="Write here to store">
+    tasks.forEach((task, index) => {
+      const item = document.createElement("li");
 
-  <br><br>
+      const text = document.createElement("span");
+      text.textContent = task;
 
-  <button id="storeBtn">Store Text</button>
-  <button id="retrieveBtn">Retrieve Text</button>
+      const removeButton = document.createElement("button");
+      removeButton.textContent = "Remove";
+      removeButton.addEventListener("click", function () {
+        tasks.splice(index, 1);
+        saveTasks(tasks);
+        renderTasks();
+        status.textContent = "Task removed.";
+      });
 
-  <div id="outputDiv">...</div>
-
-  <script>
-    const textInput = document.getElementById("textInput");
-    const output = document.getElementById("outputDiv");
-
-    document.getElementById("storeBtn").addEventListener("click", function () {
-      const text = textInput.value.trim();
-
-      if (text === "") {
-        output.textContent = "Please write something first.";
-        return;
-      }
-
-      localStorage.setItem("savedText", text);
-      output.textContent = "Text stored successfully!";
+      item.append(text, " ", removeButton);
+      outputList.append(item);
     });
 
-    document.getElementById("retrieveBtn").addEventListener("click", function () {
-      const saved = localStorage.getItem("savedText");
+    status.textContent = tasks.length
+      ? `${tasks.length} task(s) loaded.`
+      : "No tasks stored.";
+  }
 
-      if (saved === null) {
-        output.textContent = "Nothing stored yet.";
-        textInput.value = "";
-      } else {
-        textInput.value = saved;
-        output.textContent = "Retrieved: " + saved;
-      }
-    });
-  </script>
-</body>
-</html>
+  document.getElementById("storeBtn").addEventListener("click", function () {
+    const text = textInput.value.trim();
+
+    if (!text) {
+      status.textContent = "Please enter a task.";
+      return;
+    }
+
+    const tasks = getTasks();
+    tasks.push(text);
+    saveTasks(tasks);
+
+    textInput.value = "";
+    textInput.focus();
+    renderTasks();
+  });
+
+  document.getElementById("retrieveBtn").addEventListener("click", renderTasks);
+
+  document.getElementById("clearBtn").addEventListener("click", function () {
+    localStorage.removeItem(storageKey);
+    renderTasks();
+  });
+
+  textInput.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") {
+      document.getElementById("storeBtn").click();
+    }
+  });
+
+  renderTasks();
+</script>
