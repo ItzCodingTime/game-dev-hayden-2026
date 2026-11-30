@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Local Storage</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+    }
+    #outputDiv {
+      margin-top: 15px;
+      padding: 10px;
+      border: 1px solid #ccc;
+      width: 400px;
+      min-height: 40px;
+      background: #f9f9f9;
+    }
+    input[type="text"] {
+      width: 300px;
+      padding: 4px;
+    }
+    button {
+      margin: 5px 5px 5px 0;
+      padding: 4px 10px;
+    }
+  </style>
+</head>
+<body>
+  <h2 align="center">t2a22-local-storage-fred.html</h2>
+
+  <p>
+    <a href="https://www.w3schools.com/js/js_api_web_storage.asp">
+      Good reference to Web Storage (localStorage)
+    </a>
+  </p>
+
+  <p>Use local storage to make a to-do list Text example:</p>
+
+  <input id="textInput" type="text" placeholder="Write here to store">
+
+  <br><br>
+
+  <button id="storeBtn">Store Text</button>
+  <button id="retrieveBtn">Retrieve Text</button>
+
+  <div id="outputDiv">...</div>
+
+  <script>
+    const textInput = document.getElementById("textInput");
+    const output = document.getElementById("outputDiv");
+
+    document.getElementById("storeBtn").addEventListener("click", function () {
+      const text = textInput.value.trim();
+
+      if (text === "") {
+        output.textContent = "Please write something first.";
+        return;
+      }
+
+      localStorage.setItem("savedText", text);
+      output.textContent = "Text stored successfully!";
+    });
+
+    document.getElementById("retrieveBtn").addEventListener("click", function () {
+      const saved = localStorage.getItem("savedText");
+
+      if (saved === null) {
+        output.textContent = "Nothing stored yet.";
+        textInput.value = "";
+      } else {
+        textInput.value = saved;
+        output.textContent = "Retrieved: " + saved;
+      }
+    });
+  </script>
+</body>
+</html>
