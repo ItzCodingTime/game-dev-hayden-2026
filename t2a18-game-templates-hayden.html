@@ -6,23 +6,55 @@
   <title>Game Templates</title>
 
   <style>
+    :root {
+      --player-left: 50px;
+      --player-top: 200px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
       min-height: 100vh;
       overflow: hidden;
-      background: url("myBackground01.jpg") repeat;
+      background: #9dcdf1 url("myBackground01.jpg") repeat;
       font-family: Arial, sans-serif;
     }
 
     h1 {
+      margin: 20px 0;
       text-align: center;
     }
 
     .game-image {
       position: absolute;
-      width: 100px;
-      height: 80px;
+      width: clamp(70px, 10vw, 100px);
+      height: clamp(56px, 8vw, 80px);
       object-fit: contain;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    #myImg01 {
+      top: var(--player-top);
+      left: var(--player-left);
+    }
+
+    #myImg02 {
+      top: var(--player-top);
+      left: clamp(180px, 25vw, 250px);
+    }
+
+    #myImg03 {
+      top: var(--player-top);
+      left: clamp(300px, 50vw, 500px);
+    }
+
+    #myImg04 {
+      top: var(--player-top);
+      left: clamp(450px, 75vw, 750px);
     }
 
     #controls {
@@ -30,6 +62,48 @@
       top: 100px;
       left: 20px;
       z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-width: calc(100vw - 40px);
+    }
+
+    button {
+      min-height: 44px;
+      padding: 10px 14px;
+      border: 2px solid #20354a;
+      border-radius: 6px;
+      background: white;
+      color: #20354a;
+      font: bold 14px Arial, sans-serif;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #e7f3ff;
+    }
+
+    button:focus-visible {
+      outline: 3px solid #ffb000;
+      outline-offset: 2px;
+    }
+
+    #status {
+      position: absolute;
+      top: 145px;
+      left: 20px;
+      z-index: 10;
+      margin: 8px 0 0;
+      padding: 6px 10px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.9);
+      color: #20354a;
+      font-weight: bold;
+    }
+
+    #status.collision {
+      background: #ffe1e1;
+      color: #9a1c1c;
     }
   </style>
 </head>
@@ -37,35 +111,52 @@
 <body id="myBody">
   <h1>t2a18-game-templates-hayden</h1>
 
-  <img id="myImg01" class="game-image" style="top:200px; left:50px;" src="myImg01.jpg" alt="Player">
-  <img id="myImg02" class="game-image" style="top:200px; left:250px;" src="myImg02.jpg" alt="Obstacle">
-  <img id="myImg03" class="game-image" style="top:200px; left:500px;" src="myImg03.jpg" alt="Object 3">
-  <img id="myImg04" class="game-image" style="top:200px; left:750px;" src="myImg04.jpg" alt="Object 4">
+  <img id="myImg01" class="game-image" src="myImg01.jpg" alt="Player">
+  <img id="myImg02" class="game-image" src="myImg02.jpg" alt="Obstacle">
+  <img id="myImg03" class="game-image" src="myImg03.jpg" alt="Object 3">
+  <img id="myImg04" class="game-image" src="myImg04.jpg" alt="Object 4">
 
-  <div id="controls">
-    <button id="backgroundButton" type="button">
+  <div id="controls" aria-label="Game controls">
+    <button id="backgroundButton" type="button" aria-pressed="false">
       Toggle Moving Background
     </button>
 
-    <button id="moveButton" type="button">
+    <button id="moveLeftButton" type="button">
+      Move Left
+    </button>
+
+    <button id="moveRightButton" type="button">
       Move Right
+    </button>
+
+    <button id="resetButton" type="button">
+      Reset Player
     </button>
   </div>
 
+  <p id="status" role="status" aria-live="polite">
+    Use the arrow keys or movement buttons.
+  </p>
+
   <script>
+    const body = document.getElementById("myBody");
+    const player = document.getElementById("myImg01");
+    const status = document.getElementById("status");
+    const backgroundButton = document.getElementById("backgroundButton");
+
     let backgroundOffset = 0;
     let backgroundClock = null;
+    let collisionActive = false;
 
     function getRectangle(elementId) {
       const element = document.getElementById(elementId);
-      const left = parseInt(element.style.left, 10);
-      const top = parseInt(element.style.top, 10);
+      const rect = element.getBoundingClientRect();
 
       return {
-        left: left,
-        right: left + element.offsetWidth,
-        top: top,
-        bottom: top + element.offsetHeight
+        left: rect.left,
+        right: rect.right,
+        top: rect.top,
+        bottom: rect.bottom
       };
     }
 
@@ -81,49 +172,91 @@
       );
     }
 
+    function setStatus(message, isCollision = false) {
+      status.textContent = message;
+      status.classList.toggle("collision", isCollision);
+    }
+
+    function resetPlayer() {
+      player.style.left = "50px";
+      collisionActive = false;
+      setStatus("Player reset. Keep going!");
+    }
+
     function checkForCollision() {
-      if (rectanglesOverlap("myImg01", "myImg02")) {
-        alert("You hit the obstacle!");
+      if (!rectanglesOverlap("myImg01", "myImg02")) {
+        if (collisionActive) {
+          collisionActive = false;
+          setStatus("Safe — keep moving!");
+        }
+        return;
+      }
+
+      if (!collisionActive) {
+        collisionActive = true;
+        setStatus("You hit the obstacle! Player returned to the start.", true);
         resetPlayer();
       }
     }
 
-    function resetPlayer() {
-      document.getElementById("myImg01").style.left = "50px";
-    }
-
     function movePlayer(distance) {
-      const player = document.getElementById("myImg01");
-      const currentLeft = parseInt(player.style.left, 10);
-      player.style.left = (currentLeft + distance) + "px";
+      const currentLeft = player.getBoundingClientRect().left;
+      const maxLeft = window.innerWidth - player.offsetWidth;
+      const newLeft = Math.max(0, Math.min(currentLeft + distance, maxLeft));
 
+      player.style.left = newLeft + "px";
       checkForCollision();
+
+      if (!collisionActive) {
+        setStatus("Player position: " + Math.round(newLeft) + "px");
+      }
     }
 
-    document.getElementById("moveButton").addEventListener("click", function () {
+    document.getElementById("moveLeftButton").addEventListener("click", function () {
+      movePlayer(-10);
+    });
+
+    document.getElementById("moveRightButton").addEventListener("click", function () {
       movePlayer(10);
     });
 
+    document.getElementById("resetButton").addEventListener("click", resetPlayer);
+
     document.addEventListener("keydown", function (event) {
       if (event.key === "ArrowRight") {
+        event.preventDefault();
         movePlayer(10);
       } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
         movePlayer(-10);
       }
     });
 
-    document.getElementById("backgroundButton").addEventListener("click", function () {
+    backgroundButton.addEventListener("click", function () {
       if (backgroundClock !== null) {
         clearInterval(backgroundClock);
         backgroundClock = null;
+        backgroundButton.setAttribute("aria-pressed", "false");
+        setStatus("Moving background stopped.");
         return;
       }
 
       backgroundClock = setInterval(function () {
         backgroundOffset -= 5;
-        document.getElementById("myBody").style.backgroundPosition =
-          backgroundOffset + "px 0px";
+        body.style.backgroundPosition = backgroundOffset + "px 0px";
       }, 100);
+
+      backgroundButton.setAttribute("aria-pressed", "true");
+      setStatus("Moving background started.");
+    });
+
+    window.addEventListener("resize", function () {
+      const maxLeft = window.innerWidth - player.offsetWidth;
+      const currentLeft = parseInt(player.style.left, 10) || 50;
+
+      if (currentLeft > maxLeft) {
+        player.style.left = Math.max(0, maxLeft) + "px";
+      }
     });
   </script>
 </body>
