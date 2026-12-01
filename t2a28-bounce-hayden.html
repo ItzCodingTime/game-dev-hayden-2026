@@ -6,16 +6,27 @@
   <title>Bounce Images</title>
 
   <style>
+    :root {
+      font-family: Arial, sans-serif;
+    }
+
     body {
       margin: 20px;
       min-height: 100vh;
       overflow: hidden;
-      font-family: Arial, sans-serif;
       background: #eeeeee;
     }
 
     button {
       margin: 0 6px 10px 0;
+    }
+
+    button[aria-pressed="true"] {
+      background: #d7ebff;
+    }
+
+    h2 {
+      text-align: center;
     }
 
     img {
@@ -24,6 +35,8 @@
       height: 80px;
       object-fit: cover;
       border: 1px solid #ccc;
+      will-change: left, top;
+      user-select: none;
     }
 
     #myImg01 {
@@ -39,111 +52,162 @@
 </head>
 
 <body>
-  <h2 style="text-align: center;">Bounce Images</h2>
-
+  <h2>Bounce Images</h2>
   <p>Click a button to start movement. Click it again to stop.</p>
 
-  <button id="autoRightBtn">Start Moving Right</button>
-  <button id="autoDownBtn">Start Moving Down</button>
+  <button id="autoRightBtn" aria-pressed="false">
+    Start Moving Horizontally
+  </button>
 
-  <img id="myImg01" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='80'%3E%3Crect width='100' height='80' fill='%23ddd'/%3E%3Ctext x='50' y='45' text-anchor='middle' font-family='Arial'%3EmyImg01%3C/text%3E%3C/svg%3E" alt="myImg01">
+  <button id="autoDownBtn" aria-pressed="false">
+    Start Moving Vertically
+  </button>
 
-  <img id="myImg02" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='80'%3E%3Crect width='100' height='80' fill='%23ccc'/%3E%3Ctext x='50' y='45' text-anchor='middle' font-family='Arial'%3EmyImg02%3C/text%3E%3C/svg%3E" alt="myImg02">
+  <img id="myImg01" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='80'%3E%3Crect width='100' height='80' fill='%23ddd'/%3E%3Ctext x='50' y='45' text-anchor='middle' fill='%23555'%3EImage 1%3C/text%3E%3C/svg%3E" alt="Decorative bouncing image 1">
+
+  <img id="myImg02" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='80'%3E%3Crect width='100' height='80' fill='%23ccc'/%3E%3Ctext x='50' y='45' text-anchor='middle' fill='%23555'%3EImage 2%3C/text%3E%3C/svg%3E" alt="Decorative bouncing image 2">
 
   <script>
     const images = [
-      document.getElementById("myImg01"),
-      document.getElementById("myImg02")
+      document.querySelector("#myImg01"),
+      document.querySelector("#myImg02")
     ];
 
-    let rightTimer = null;
-    let downTimer = null;
-    let horizontalDirection = 1;
-    let verticalDirection = 1;
+    const horizontalButton = document.querySelector("#autoRightBtn");
+    const verticalButton = document.querySelector("#autoDownBtn");
 
-    const rightButton = document.getElementById("autoRightBtn");
-    const downButton = document.getElementById("autoDownBtn");
+    let horizontalEnabled = false;
+    let verticalEnabled = false;
+    let animationFrame = null;
 
-    function toggleTimer(timer, button, startButtonText, stopButtonText) {
-      if (timer) {
-        return {
-          timer: null,
-          buttonText: startButtonText
-        };
+    const states = images.map(() => ({
+      horizontalDirection: 1,
+      verticalDirection: 1
+    }));
+
+    function keepInsideViewport(image) {
+      const bounds = image.getBoundingClientRect();
+
+      if (bounds.left < 0) {
+        image.style.left = "0px";
       }
 
-      return {
-        timer: true,
-        buttonText: stopButtonText
-      };
+      if (bounds.top < 0) {
+        image.style.top = "0px";
+      }
+
+      if (bounds.right > window.innerWidth) {
+        image.style.left =
+          Math.max(0, window.innerWidth - bounds.width) + "px";
+      }
+
+      if (bounds.bottom > window.innerHeight) {
+        image.style.top =
+          Math.max(0, window.innerHeight - bounds.height) + "px";
+      }
     }
 
-    rightButton.addEventListener("click", function () {
-      if (rightTimer) {
-        clearInterval(rightTimer);
-        rightTimer = null;
-        rightButton.textContent = "Start Moving Right";
-        return;
-      }
+    function animate() {
+      images.forEach((image, index) => {
+        const state = states[index];
+        const bounds = image.getBoundingClientRect();
+        keepInsideViewport(image);
 
-      rightButton.textContent = "Stop Moving Right";
-      rightTimer = setInterval(function () {
-        images.forEach(function (image) {
-          const position = image.getBoundingClientRect();
-          const nextLeft = position.left + 3 * horizontalDirection;
+        if (horizontalEnabled) {
+          let nextLeft = bounds.left + 3 * state.horizontalDirection;
 
-          if (nextLeft + position.width >= window.innerWidth) {
-            horizontalDirection = -1;
+          if (nextLeft + bounds.width >= window.innerWidth) {
+            state.horizontalDirection = -1;
+            nextLeft = window.innerWidth - bounds.width;
           } else if (nextLeft <= 0) {
-            horizontalDirection = 1;
+            state.horizontalDirection = 1;
+            nextLeft = 0;
           }
 
-          image.style.left =
-            (position.left + 3 * horizontalDirection) + "px";
-        });
-      }, 30);
-    });
-
-    downButton.addEventListener("click", function () {
-      if (downTimer) {
-        clearInterval(downTimer);
-        downTimer = null;
-        downButton.textContent = "Start Moving Down";
-        return;
-      }
-
-      downButton.textContent = "Stop Moving Down";
-      downTimer = setInterval(function () {
-        images.forEach(function (image) {
-          const position = image.getBoundingClientRect();
-          const nextTop = position.top + 3 * verticalDirection;
-
-          if (nextTop + position.height >= window.innerHeight) {
-            verticalDirection = -1;
-          } else if (nextTop <= 0) {
-            verticalDirection = 1;
-          }
-
-          image.style.top =
-            (position.top + 3 * verticalDirection) + "px";
-        });
-      }, 30);
-    });
-
-    window.addEventListener("resize", function () {
-      images.forEach(function (image) {
-        const position = image.getBoundingClientRect();
-
-        if (position.left + position.width > window.innerWidth) {
-          image.style.left =
-            Math.max(0, window.innerWidth - position.width) + "px";
+          image.style.left = nextLeft + "px";
         }
 
-        if (position.top + position.height > window.innerHeight) {
-          image.style.top =
-            Math.max(0, window.innerHeight - position.height) + "px";
+        if (verticalEnabled) {
+          let nextTop = bounds.top + 3 * state.verticalDirection;
+
+          if (nextTop + bounds.height >= window.innerHeight) {
+            state.verticalDirection = -1;
+            nextTop = window.innerHeight - bounds.height;
+          } else if (nextTop <= 0) {
+            state.verticalDirection = 1;
+            nextTop = 0;
+          }
+
+          image.style.top = nextTop + "px";
         }
       });
+
+      if (horizontalEnabled || verticalEnabled) {
+        animationFrame = requestAnimationFrame(animate);
+      } else {
+        animationFrame = null;
+      }
+    }
+
+    function startAnimationIfNeeded() {
+      if (!animationFrame) {
+        animationFrame = requestAnimationFrame(animate);
+      }
+    }
+
+    function toggleHorizontalMovement() {
+      horizontalEnabled = !horizontalEnabled;
+      horizontalButton.setAttribute(
+        "aria-pressed",
+        String(horizontalEnabled)
+      );
+      horizontalButton.textContent = horizontalEnabled
+        ? "Stop Moving Horizontally"
+        : "Start Moving Horizontally";
+
+      if (horizontalEnabled) {
+        startAnimationIfNeeded();
+      }
+    }
+
+    function toggleVerticalMovement() {
+      verticalEnabled = !verticalEnabled;
+      verticalButton.setAttribute(
+        "aria-pressed",
+        String(verticalEnabled)
+      );
+      verticalButton.textContent = verticalEnabled
+        ? "Stop Moving Vertically"
+        : "Start Moving Vertically";
+
+      if (verticalEnabled) {
+        startAnimationIfNeeded();
+      }
+    }
+
+    horizontalButton.addEventListener(
+      "click",
+      toggleHorizontalMovement
+    );
+
+    verticalButton.addEventListener(
+      "click",
+      toggleVerticalMovement
+    );
+
+    window.addEventListener("resize", () => {
+      images.forEach(keepInsideViewport);
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && animationFrame) {
+        cancelAnimationFrame(animationFrame);
+        animationFrame = null;
+      } else if (!document.hidden) {
+        if (horizontalEnabled || verticalEnabled) {
+          startAnimationIfNeeded();
+        }
+      }
     });
   </script>
 </body>
