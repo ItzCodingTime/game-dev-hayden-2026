@@ -4,112 +4,188 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Moving Images</title>
+
   <style>
     body {
+      min-height: 100vh;
+      margin: 0;
+      overflow: hidden;
       font-family: Arial, sans-serif;
-      margin: 20px;
-      background-image: url('https://via.placeholder.com/200x100/eeeeee/999999?text=BG');
-      background-repeat: repeat-x;
-      background-position: 0 0;
-      min-height: 500px;
+      background: linear-gradient(135deg, #e0ecff, #f7faff);
     }
+
+    main {
+      position: relative;
+      min-height: 100vh;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    h2 {
+      text-align: center;
+    }
+
+    .controls {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 16px 0;
+    }
+
     button {
-      margin-right: 6px;
+      padding: 8px 12px;
+      border: 1px solid #777;
+      border-radius: 5px;
+      background: white;
+      cursor: pointer;
     }
+
+    button:hover {
+      background: #edf4ff;
+    }
+
     img {
       position: absolute;
       width: 100px;
       height: 80px;
-      border: 1px solid #ccc;
+      border: 1px solid #aaa;
+      border-radius: 4px;
+      object-fit: cover;
+      user-select: none;
     }
-    #myImg01 { top: 120px; left: 40px; }
-    #myImg03 { top: 120px; left: 520px; }
+
+    #myImg01 { top: 180px; left: 40px; }
+    #myImg03 { top: 180px; left: 520px; }
     #myImg04 { top: 320px; left: 420px; }
     #myImg02 { top: 360px; left: 620px; }
   </style>
 </head>
+
 <body>
-  <h2 align="center">t1a08-moving-images.html</h2>
+  <main>
+    <h2>Moving Images</h2>
 
-  <p>
-    <a href="https://www.w3schools.com/js/js_htmldom_css.asp">
-      Good reference to changing CSS with JavaScript
-    </a>
-  </p>
+    <p>
+      <a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/animate">
+        CSS animation reference
+      </a>
+    </p>
 
-  <p>Note: Images are positioned absolutely. Buttons move them or the background.</p>
+    <div class="controls" aria-label="Image controls">
+      <button id="leftBtn">Left</button>
+      <button id="rightBtn">Right</button>
+      <button id="upBtn">Up</button>
+      <button id="downBtn">Down</button>
+      <button id="autoRightBtn">Toggle Auto Right</button>
+      <button id="resetBtn">Reset</button>
+    </div>
 
-  <h4>Example input/output code</h4>
-  <pre>
-let pos = 0;
-setInterval(function() {
-  pos -= 2;
-  document.body.style.backgroundPositionX = pos + "px";
-}, 30);
-  </pre>
-
-  <h4>Example working code</h4>
-
-  <button id="autoBgLeftBtn">Auto Background Left</button>
-  <button id="rightBtn">Right</button>
-  <button id="downBtn">Down</button>
-  <button id="autoRightBtn">Auto Right</button>
-
-  <img id="myImg01" src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg01" alt="myImg01">
-  <img id="myImg03" src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg03" alt="myImg03">
-  <img id="myImg04" src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg04" alt="myImg04">
-  <img id="myImg02" src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg02" alt="myImg02">
+    <img id="myImg01" src="https://picsum.photos/id/237/100/80" alt="A dog">
+    <img id="myImg03" src="https://picsum.photos/id/1025/100/80" alt="A dog by a mountain">
+    <img id="myImg04" src="https://picsum.photos/id/1062/100/80" alt="A puppy">
+    <img id="myImg02" src="https://picsum.photos/id/1074/100/80" alt="A lion">
+  </main>
 
   <script>
-    const imgs = [
-      document.getElementById("myImg01"),
-      document.getElementById("myImg02"),
-      document.getElementById("myImg03"),
-      document.getElementById("myImg04")
-    ];
+    const images = [...document.querySelectorAll("main img")];
 
-    let bgTimer = null;
-    let rightTimer = null;
-    let bgPos = 0;
+    const initialPositions = new Map(
+      images.map(image => [
+        image,
+        {
+          top: image.style.top,
+          left: image.style.left
+        }
+      ])
+    );
 
-    document.getElementById("autoBgLeftBtn").addEventListener("click", function () {
-      if (bgTimer) {
-        clearInterval(bgTimer);
-        bgTimer = null;
+    let autoRightAnimation = null;
+
+    function moveAll(deltaX, deltaY) {
+      for (const image of images) {
+        const rect = image.getBoundingRect();
+
+        const nextLeft = rect.left + deltaX;
+        const nextTop = rect.top + deltaY;
+
+        if (nextLeft >= 0 &&
+            nextLeft + rect.width <= window.innerWidth) {
+          image.style.left = nextLeft + "px";
+        }
+
+        if (nextTop >= 0 &&
+            nextTop + rect.height <= window.innerHeight) {
+          image.style.top = nextTop + "px";
+        }
+      }
+    }
+
+    document.getElementById("leftBtn").addEventListener("click", () => {
+      moveAll(-20, 0);
+    });
+
+    document.getElementById("rightBtn").addEventListener("click", () => {
+      moveAll(20, 0);
+    });
+
+    document.getElementById("upBtn").addEventListener("click", () => {
+      moveAll(0, -20);
+    });
+
+    document.getElementById("downBtn").addEventListener("click", () => {
+      moveAll(0, 20);
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      cancelAutoRight();
+
+      for (const image of images) {
+        const position = initialPositions.get(image);
+        image.style.top = position.top;
+        image.style.left = position.left;
+      }
+    });
+
+    function cancelAutoRight() {
+      if (autoRightAnimation !== null) {
+        cancelAnimationFrame(autoRightAnimation);
+        autoRightAnimation = null;
+        document.getElementById("autoRightBtn").textContent =
+          "Toggle Auto Right";
+      }
+    }
+
+    document.getElementById("autoRightBtn").addEventListener("click", () => {
+      if (autoRightAnimation !== null) {
+        cancelAutoRight();
         return;
       }
-      bgTimer = setInterval(function () {
-        bgPos -= 2;
-        document.body.style.backgroundPositionX = bgPos + "px";
-      }, 30);
-    });
 
-    document.getElementById("rightBtn").addEventListener("click", function () {
-      imgs.forEach(function (img) {
-        const left = parseInt(img.style.left || getComputedStyle(img).left, 10);
-        img.style.left = (left + 20) + "px";
-      });
-    });
+      document.getElementById("autoRightBtn").textContent =
+        "Stop Auto Right";
 
-    document.getElementById("downBtn").addEventListener("click", function () {
-      imgs.forEach(function (img) {
-        const top = parseInt(img.style.top || getComputedStyle(img).top, 10);
-        img.style.top = (top + 20) + "px";
-      });
-    });
-
-    document.getElementById("autoRightBtn").addEventListener("click", function () {
-      if (rightTimer) {
-        clearInterval(rightTimer);
-        rightTimer = null;
-        return;
+      function animate() {
+        moveAll(3, 0);
+        autoRightAnimation = requestAnimationFrame(animate);
       }
-      rightTimer = setInterval(function () {
-        imgs.forEach(function (img) {
-          const left = parseInt(img.style.left || getComputedStyle(img).left, 10);
-          img.style.left = (left + 3) + "px";
-        });
-      }, 30);
+
+      autoRightAnimation = requestAnimationFrame(animate);
+    });
+
+    document.addEventListener("keydown", event => {
+      const movements = {
+        ArrowLeft: [-20, 0],
+        ArrowRight: [20, 0],
+        ArrowUp: [0, -20],
+        ArrowDown: [0, 20]
+      };
+
+      if (movements[event.key]) {
+        event.preventEvent();
+        moveAll(...movements[event.key]);
+      }
     });
   </script>
 </body>
