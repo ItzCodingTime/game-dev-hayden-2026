@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Moving Images</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background-image: url('https://via.placeholder.com/200x100/eeeeee/999999?text=BG');
+      background-repeat: repeat-x;
+      background-position: 0 0;
+      min-height: 500px;
+    }
+    button {
+      margin-right: 6px;
+    }
+    img {
+      position: absolute;
+      width: 100px;
+      height: 80px;
+      border: 1px solid #ccc;
+    }
+    #myImg01 { top: 120px; left: 40px; }
+    #myImg03 { top: 120px; left: 520px; }
+    #myImg04 { top: 320px; left: 420px; }
+    #myImg02 { top: 360px; left: 620px; }
+  </style>
+</head>
+<body>
+  <h2 align="center">t1a08-moving-images.html</h2>
+
+  <p>
+    <a href="https://www.w3schools.com/js/js_htmldom_css.asp">
+      Good reference to changing CSS with JavaScript
+    </a>
+  </p>
+
+  <p>Note: Images are positioned absolutely. Buttons move them or the background.</p>
+
+  <h4>Example input/output code</h4>
+  <pre>
+let pos = 0;
+setInterval(function() {
+  pos -= 2;
+  document.body.style.backgroundPositionX = pos + "px";
+}, 30);
+  </pre>
+
+  <h4>Example working code</h4>
+
+  <button id="autoBgLeftBtn">Auto Background Left</button>
+  <button id="rightBtn">Right</button>
+  <button id="downBtn">Down</button>
+  <button id="autoRightBtn">Auto Right</button>
+
+  <img id="myImg01" src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg01" alt="myImg01">
+  <img id="myImg03" src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg03" alt="myImg03">
+  <img id="myImg04" src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg04" alt="myImg04">
+  <img id="myImg02" src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg02" alt="myImg02">
+
+  <script>
+    const imgs = [
+      document.getElementById("myImg01"),
+      document.getElementById("myImg02"),
+      document.getElementById("myImg03"),
+      document.getElementById("myImg04")
+    ];
+
+    let bgTimer = null;
+    let rightTimer = null;
+    let bgPos = 0;
+
+    document.getElementById("autoBgLeftBtn").addEventListener("click", function () {
+      if (bgTimer) {
+        clearInterval(bgTimer);
+        bgTimer = null;
+        return;
+      }
+      bgTimer = setInterval(function () {
+        bgPos -= 2;
+        document.body.style.backgroundPositionX = bgPos + "px";
+      }, 30);
+    });
+
+    document.getElementById("rightBtn").addEventListener("click", function () {
+      imgs.forEach(function (img) {
+        const left = parseInt(img.style.left || getComputedStyle(img).left, 10);
+        img.style.left = (left + 20) + "px";
+      });
+    });
+
+    document.getElementById("downBtn").addEventListener("click", function () {
+      imgs.forEach(function (img) {
+        const top = parseInt(img.style.top || getComputedStyle(img).top, 10);
+        img.style.top = (top + 20) + "px";
+      });
+    });
+
+    document.getElementById("autoRightBtn").addEventListener("click", function () {
+      if (rightTimer) {
+        clearInterval(rightTimer);
+        rightTimer = null;
+        return;
+      }
+      rightTimer = setInterval(function () {
+        imgs.forEach(function (img) {
+          const left = parseInt(img.style.left || getComputedStyle(img).left, 10);
+          img.style.left = (left + 3) + "px";
+        });
+      }, 30);
+    });
+  </script>
+</body>
+</html>
