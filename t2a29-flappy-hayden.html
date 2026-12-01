@@ -3,36 +3,54 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Flappy Fred</title>
+  <title>Flappy Hayden</title>
+
   <style>
     body {
       font-family: Arial, sans-serif;
       margin: 20px;
-      background-image: url('https://via.placeholder.com/200x100/eeeeee/999999?text=BG');
-      background-repeat: repeat-x;
-      background-position: 0 0;
       min-height: 500px;
+      background: #eeeeee repeat-x;
     }
+
     h2 {
       text-align: right;
       color: red;
       margin-top: 0;
     }
-    button {
-      margin-right: 6px;
+
+    .controls {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
     }
+
+    button {
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+
     img {
       position: absolute;
       width: 100px;
       height: 80px;
       border: 1px solid #ccc;
     }
-    #myImg01 { top: 160px; left: 80px; }
-    #myImg02 { top: 380px; left: 620px; }
+
+    #myImg01 {
+      top: 160px;
+      left: 80px;
+    }
+
+    #myImg02 {
+      top: 380px;
+      left: 620px;
+    }
   </style>
 </head>
+
 <body>
-  <h2>t2a29-flappy-fred.html</h2>
+  <h2>t2a29-flappy-hayden.html</h2>
 
   <p>
     <a href="https://www.w3schools.com/js/js_htmldom_css.asp">
@@ -40,57 +58,90 @@
     </a>
   </p>
 
-  <p>Note: Auto Background Left starts/stops the background. Right and Down move the images once.</p>
+  <p>
+    Auto Background Left starts/stops the background. Use the arrow
+    keys or buttons to move the images.
+  </p>
 
-  <h4>Example input/output code</h4>
-  <pre>
-let left = 100;
-left += 20;
-myImg.style.left = left + "px";
-  </pre>
+  <div class="controls">
+    <button id="autoBgLeftBtn">Auto Background Left</button>
+    <button id="rightBtn">Right</button>
+    <button id="downBtn">Down</button>
+    <button id="resetBtn">Reset</button>
+  </div>
 
-  <h4>Example working code</h4>
+  <img id="myImg01" src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg01"
+       alt="First example image">
 
-  <button id="autoBgLeftBtn">Auto Background Left</button>
-  <button id="rightBtn">Right</button>
-  <button id="downBtn">Down</button>
-
-  <img id="myImg01" src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg01" alt="myImg01">
-  <img id="myImg02" src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg02" alt="myImg02">
+  <img id="myImg02" src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg02"
+       alt="Second example image">
 
   <script>
-    const imgs = [
+    const images = [
       document.getElementById("myImg01"),
       document.getElementById("myImg02")
     ];
 
-    let bgTimer = null;
-    let bgPos = 0;
+    let backgroundTimer = null;
+    let backgroundPosition = 0;
 
-    document.getElementById("autoBgLeftBtn").addEventListener("click", function () {
-      if (bgTimer) {
-        clearInterval(bgTimer);
-        bgTimer = null;
+    function moveImages(horizontalChange, verticalChange) {
+      for (const image of images) {
+        const left = parseFloat(getComputedStyle(image).left);
+        const top = parseFloat(getComputedStyle(image).top);
+
+        const nextLeft = left + horizontalChange;
+        const nextTop = top + verticalChange;
+
+        const maximumLeft = window.innerWidth - image.offsetWidth;
+        const maximumTop = window.innerHeight - image.offsetHeight;
+
+        image.style.left =
+          Math.max(0, Math.min(nextLeft, maximumLeft)) + "px";
+
+        image.style.top =
+          Math.max(0, Math.min(nextTop, maximumTop)) + "px";
+      }
+    }
+
+    function resetImages() {
+      images[0].style.left = "80px";
+      images[0].style.top = "160px";
+
+      images[1].style.left = "620px";
+      images[1].style.top = "380px";
+    }
+
+    document.getElementById("autoBgLeftBtn").addEventListener("click", () => {
+      if (backgroundTimer !== null) {
+        clearInterval(backgroundTimer);
+        backgroundTimer = null;
         return;
       }
-      bgTimer = setInterval(function () {
-        bgPos -= 2;
-        document.body.style.backgroundPositionX = bgPos + "px";
+
+      backgroundTimer = setInterval(() => {
+        backgroundPosition -= 2;
+        document.body.style.backgroundPositionX =
+          backgroundPosition + "px";
       }, 30);
     });
 
-    document.getElementById("rightBtn").addEventListener("click", function () {
-      imgs.forEach(function (img) {
-        const left = parseInt(img.style.left || getComputedStyle(img).left, 10);
-        img.style.left = (left + 20) + "px";
-      });
+    document.getElementById("rightBtn").addEventListener("click", () => {
+      moveImages(20, 0);
     });
 
-    document.getElementById("downBtn").addEventListener("click", function () {
-      imgs.forEach(function (img) {
-        const top = parseInt(img.style.top || getComputedStyle(img).top, 10);
-        img.style.top = (top + 20) + "px";
-      });
+    document.getElementById("downBtn").addEventListener("click", () => {
+      moveImages(0, 20);
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", resetImages);
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight") {
+        moveImages(20, 0);
+      } else if (event.key === "ArrowDown") {
+        moveImages(0, 20);
+      }
     });
   </script>
 </body>
