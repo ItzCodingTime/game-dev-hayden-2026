@@ -46,6 +46,11 @@
       background: #edf4ff;
     }
 
+    button:focus-visible {
+      outline: 3px solid #7aa7ff;
+      outline-offset: 2px;
+    }
+
     img {
       position: absolute;
       width: 100px;
@@ -56,10 +61,25 @@
       user-select: none;
     }
 
-    #myImg01 { top: 180px; left: 40px; }
-    #myImg03 { top: 180px; left: 520px; }
-    #myImg04 { top: 320px; left: 420px; }
-    #myImg02 { top: 360px; left: 620px; }
+    #myImg01 {
+      top: 180px;
+      left: 40px;
+    }
+
+    #myImg03 {
+      top: 180px;
+      left: 520px;
+    }
+
+    #myImg04 {
+      top: 320px;
+      left: 420px;
+    }
+
+    #myImg02 {
+      top: 360px;
+      left: 620px;
+    }
   </style>
 </head>
 
@@ -90,35 +110,51 @@
 
   <script>
     const images = [...document.querySelectorAll("main img")];
+    const autoRightButton = document.getElementById("autoRightBtn");
 
     const initialPositions = new Map(
-      images.map(image => [
-        image,
-        {
-          top: image.style.top,
-          left: image.style.left
-        }
-      ])
+      images.map(image => {
+        const style = getComputedStyle(image);
+
+        return [
+          image,
+          {
+            top: style.top,
+            left: style.left
+          }
+        ];
+      })
     );
 
     let autoRightAnimation = null;
 
     function moveAll(deltaX, deltaY) {
       for (const image of images) {
-        const rect = image.getBoundingRect();
-
+        const rect = image.getBoundingClientRect();
         const nextLeft = rect.left + deltaX;
         const nextTop = rect.top + deltaY;
 
-        if (nextLeft >= 0 &&
-            nextLeft + rect.width <= window.innerWidth) {
+        if (
+          nextLeft >= 0 &&
+          nextLeft + rect.width <= window.innerWidth
+        ) {
           image.style.left = nextLeft + "px";
         }
 
-        if (nextTop >= 0 &&
-            nextTop + rect.height <= window.innerHeight) {
+        if (
+          nextTop >= 0 &&
+          nextTop + rect.height <= window.innerHeight
+        ) {
           image.style.top = nextTop + "px";
         }
+      }
+    }
+
+    function stopAutoRight() {
+      if (autoRightAnimation !== null) {
+        cancelAnimationFrame(autoRightAnimation);
+        autoRightAnimation = null;
+        autoRightButton.textContent = "Toggle Auto Right";
       }
     }
 
@@ -139,7 +175,7 @@
     });
 
     document.getElementById("resetBtn").addEventListener("click", () => {
-      cancelAutoRight();
+      stopAutoRight();
 
       for (const image of images) {
         const position = initialPositions.get(image);
@@ -148,27 +184,27 @@
       }
     });
 
-    function cancelAutoRight() {
+    autoRightButton.addEventListener("click", () => {
       if (autoRightAnimation !== null) {
-        cancelAnimationFrame(autoRightAnimation);
-        autoRightAnimation = null;
-        document.getElementById("autoRightBtn").textContent =
-          "Toggle Auto Right";
-      }
-    }
-
-    document.getElementById("autoRightBtn").addEventListener("click", () => {
-      if (autoRightAnimation !== null) {
-        cancelAutoRight();
+        stopAutoRight();
         return;
       }
 
-      document.getElementById("autoRightBtn").textContent =
-        "Stop Auto Right";
+      autoRightButton.textContent = "Stop Auto Right";
 
       function animate() {
         moveAll(3, 0);
-        autoRightAnimation = requestAnimationFrame(animate);
+
+        const allAtRightEdge = images.every(image => {
+          const rect = image.getBoundingClientRect();
+          return rect.right >= window.innerWidth;
+        });
+
+        if (allAtRightEdge) {
+          stopAutoRight();
+        } else {
+          autoRightAnimation = requestAnimationFrame(animate);
+        }
       }
 
       autoRightAnimation = requestAnimationFrame(animate);
@@ -182,9 +218,11 @@
         ArrowDown: [0, 20]
       };
 
-      if (movements[event.key]) {
-        event.preventEvent();
-        moveAll(...movements[event.key]);
+      const movement = movements[event.key];
+
+      if (movement) {
+        event.preventDefault();
+        moveAll(...movement);
       }
     });
   </script>
