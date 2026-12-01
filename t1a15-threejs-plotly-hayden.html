@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Three.js + Plotly</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f7f7f7;
+    }
+    h2 { margin-top: 0; }
+    .row {
+      display: flex;
+      gap: 30px;
+      flex-wrap: wrap;
+      margin-top: 15px;
+    }
+    #plotlyDiv {
+      width: 480px;
+      height: 360px;
+      border: 1px solid #ddd;
+      background: white;
+    }
+    #threeContainer {
+      width: 400px;
+      height: 360px;
+      border: 1px solid #ddd;
+      background: #111;
+    }
+    button {
+      margin: 8px 8px 0 0;
+      padding: 6px 12px;
+    }
+  </style>
+</head>
+<body>
+  <h2>t1a15-threejs-plotly-fred.html</h2>
+
+  <p>
+    <a href="https://plotly.com/javascript/">Plotly.js reference</a> ·
+    <a href="https://threejs.org/docs/">Three.js reference</a>
+  </p>
+
+  <p>Note: Both visualizations are interactive. Hover the chart and drag the 3D scene.</p>
+
+  <h4>Example input/output code</h4>
+  <pre>
+Plotly.newPlot('div', [{x: [0,1,2], y: [0,2,1], type: 'scatter'}]);
+
+const scene = new THREE.Scene();
+const cube = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshNormalMaterial());
+scene.add(cube);
+  </pre>
+
+  <h4>Example working code</h4>
+
+  <button id="animateBtn">Animate Chart</button>
+  <button id="spinBtn">Toggle Spin</button>
+  <button id="colorBtn">Change Color</button>
+
+  <div class="row">
+    <div id="plotlyDiv"></div>
+    <div id="threeContainer"></div>
+  </div>
+
+  <script>
+    // ---------- Plotly ----------
+    let phase = 0;
+    let chartTimer = null;
+
+    function makeData() {
+      const x = [];
+      const y = [];
+      for (let i = 0; i <= 50; i++) {
+        const t = i / 10;
+        x.push(t);
+        y.push(Math.sin(t + phase) * 2 + Math.sin(t * 0.5) * 1.2);
+      }
+      return [{
+        x: x,
+        y: y,
+        type: 'scatter',
+        mode: 'lines+markers',
+        line: { color: '#1f77b4', width: 3 },
+        marker: { size: 6 }
+      }];
+    }
+
+    const layout = {
+      title: 'Animated Wave',
+      xaxis: { title: 'Time' },
+      yaxis: { title: 'Value', range: [-4, 4] },
+      margin: { t: 40, r: 20, b: 40, l: 50 }
+    };
+
+    Plotly.newPlot('plotlyDiv', makeData(), layout);
+
+    document.getElementById('animateBtn').addEventListener('click', function () {
+      if (chartTimer) {
+        clearInterval(chartTimer);
+        chartTimer = null;
+        return;
+      }
+      chartTimer = setInterval(function () {
+        phase += 0.15;
+        Plotly.react('plotlyDiv', makeData(), layout);
+      }, 50);
+    });
+
+    // ---------- Three.js ----------
+    const container = document.getElementById('threeContainer');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x111111);
+
+    const camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 100);
+    camera.position.z = 5;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    container.appendChild(renderer.domElement);
+
+    const geometry = new THREE.TorusKnotGeometry(1, 0.3, 100, 16);
+    let material = new THREE.MeshNormalMaterial();
+    const mesh = new THREE.Mesh(geometry, material);
+    scene.add(mesh);
+
+    const light = new THREE.DirectionalLight(0xffffff, 1);
+    light.position.set(2, 2, 3);
+    scene.add(light);
+    scene.add(new THREE.AmbientLight(0x444444));
+
+    let spinning = true;
+    function animate() {
+      requestAnimationFrame(animate);
+      if (spinning) {
+        mesh.rotation.x += 0.01;
+        mesh.rotation.y += 0.015;
+      }
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    document.getElementById('spinBtn').addEventListener('click', function () {
+      spinning = !spinning;
+    });
+
+    const colors = [0x44aa88, 0xff6644, 0x4488ff, 0xffaa22];
+    let colorIndex = 0;
+    document.getElementById('colorBtn').addEventListener('click', function () {
+      colorIndex = (colorIndex + 1) % colors.length;
+      mesh.material = new THREE.MeshPhongMaterial({ color: colors[colorIndex], shininess: 80 });
+    });
+
+    // Simple mouse orbit
+    let isDragging = false;
+    let prevX = 0, prevY = 0;
+    container.addEventListener('mousedown', e => { isDragging = true; prevX = e.clientX; prevY = e.clientY; });
+    window.addEventListener('mouseup', () => isDragging = false);
+    window.addEventListener('mousemove', e => {
+      if (!isDragging) return;
+      mesh.rotation.y += (e.clientX - prevX) * 0.01;
+      mesh.rotation.x += (e.clientY - prevY) * 0.01;
+      prevX = e.clientX;
+      prevY = e.clientY;
+    });
+  </script>
+</body>
+</html>
