@@ -6,28 +6,52 @@
   <title>Flappy Hayden</title>
 
   <style>
-    body {
-      font-family: Arial, sans-serif;
-      margin: 20px;
-      min-height: 500px;
-      background: #eeeeee repeat-x;
+    :root {
+      --control-height: 44px;
     }
 
-    h2 {
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      background: #eeeeee;
+    }
+
+    h1 {
+      margin: 20px;
       text-align: right;
       color: red;
-      margin-top: 0;
+    }
+
+    .instructions,
+    .controls {
+      margin: 12px 20px;
     }
 
     .controls {
       display: flex;
-      gap: 6px;
-      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     button {
+      min-width: 80px;
+      min-height: var(--control-height);
       padding: 8px 12px;
+      border: 1px solid #777;
+      border-radius: 6px;
+      background: white;
       cursor: pointer;
+    }
+
+    button:focus-visible {
+      outline: 3px solid #2584ff;
+      outline-offset: 2px;
     }
 
     img {
@@ -35,46 +59,38 @@
       width: 100px;
       height: 80px;
       border: 1px solid #ccc;
+      user-select: none;
     }
 
     #myImg01 {
-      top: 160px;
       left: 80px;
+      top: 160px;
     }
 
     #myImg02 {
-      top: 380px;
-      left: 620px;
+      left: min(620px, calc(100vw - 120px));
+      top: min(380px, calc(100vh - 100px));
     }
   </style>
 </head>
 
 <body>
-  <h2>t2a29-flappy-hayden.html</h2>
+  <h1>t2a29-flappy-hayden.html</h1>
 
-  <p>
-    <a href="https://www.w3schools.com/js/js_htmldom_css.asp">
-      Good reference to changing CSS with JavaScript
-    </a>
+  <p class="instructions">
+    Use the arrow keys or buttons to move the images.
   </p>
 
-  <p>
-    Auto Background Left starts/stops the background. Use the arrow
-    keys or buttons to move the images.
-  </p>
-
-  <div class="controls">
-    <button id="autoBgLeftBtn">Auto Background Left</button>
-    <button id="rightBtn">Right</button>
-    <button id="downBtn">Down</button>
-    <button id="resetBtn">Reset</button>
+  <div class="controls" aria-label="Game controls">
+    <button id="leftBtn" type="button">Left</button>
+    <button id="rightBtn" type="button">Right</button>
+    <button id="upBtn" type="button">Up</button>
+    <button id="downBtn" type="button">Down</button>
+    <button id="resetBtn" type="button">Reset</button>
   </div>
 
-  <img id="myImg01" src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg01"
-       alt="First example image">
-
-  <img id="myImg02" src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg02"
-       alt="Second example image">
+  <img id="myImg01" src="myImg01.png" alt="First player image">
+  <img id="myImg02" src="myImg02.png" alt="Second player image">
 
   <script>
     const images = [
@@ -82,25 +98,31 @@
       document.getElementById("myImg02")
     ];
 
-    let backgroundTimer = null;
-    let backgroundPosition = 0;
+    const movement = {
+      ArrowLeft: [-20, 0],
+      ArrowRight: [20, 0],
+      ArrowUp: [0, -20],
+      ArrowDown: [0, 20]
+    };
 
     function moveImages(horizontalChange, verticalChange) {
       for (const image of images) {
-        const left = parseFloat(getComputedStyle(image).left);
-        const top = parseFloat(getComputedStyle(image).top);
+        const rectangle = image.getBoundingClientRect();
 
-        const nextLeft = left + horizontalChange;
-        const nextTop = top + verticalChange;
+        const nextLeft = rectangle.left + horizontalChange;
+        const nextTop = rectangle.top + verticalChange;
 
-        const maximumLeft = window.innerWidth - image.offsetWidth;
-        const maximumTop = window.innerHeight - image.offsetHeight;
+        const maximumLeft = document.documentElement.clientWidth -
+          image.offsetWidth;
+
+        const maximumTop = document.documentElement.clientHeight -
+          image.offsetHeight;
 
         image.style.left =
-          Math.max(0, Math.min(nextLeft, maximumLeft)) + "px";
+          `${Math.max(0, Math.min(nextLeft, maximumLeft))}px`;
 
         image.style.top =
-          Math.max(0, Math.min(nextTop, maximumTop)) + "px";
+          `${Math.max(0, Math.min(nextTop, maximumTop))}px`;
       }
     }
 
@@ -108,26 +130,32 @@
       images[0].style.left = "80px";
       images[0].style.top = "160px";
 
-      images[1].style.left = "620px";
-      images[1].style.top = "380px";
+      images[1].style.left =
+        `${Math.min(620, window.innerWidth - 120)}px`;
+
+      images[1].style.top =
+        `${Math.min(380, window.innerHeight - 100)}px`;
     }
 
-    document.getElementById("autoBgLeftBtn").addEventListener("click", () => {
-      if (backgroundTimer !== null) {
-        clearInterval(backgroundTimer);
-        backgroundTimer = null;
-        return;
-      }
+    document.addEventListener("keydown", (event) => {
+      const movementChange = movement[event.key];
 
-      backgroundTimer = setInterval(() => {
-        backgroundPosition -= 2;
-        document.body.style.backgroundPositionX =
-          backgroundPosition + "px";
-      }, 30);
+      if (movementChange) {
+        event.preventDefault();
+        moveImages(...movementChange);
+      }
+    });
+
+    document.getElementBy("leftBtn").addEventListener("click", () => {
+      moveImages(-20, 0);
     });
 
     document.getElementById("rightBtn").addEventListener("click", () => {
       moveImages(20, 0);
+    });
+
+    document.getElementById("upBtn").addEventListener("click", () => {
+      moveImages(0, -20);
     });
 
     document.getElementById("downBtn").addEventListener("click", () => {
@@ -136,13 +164,7 @@
 
     document.getElementById("resetBtn").addEventListener("click", resetImages);
 
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "ArrowRight") {
-        moveImages(20, 0);
-      } else if (event.key === "ArrowDown") {
-        moveImages(0, 20);
-      }
-    });
+    window.addEventListener("resize", resetImages);
   </script>
 </body>
 </html>
