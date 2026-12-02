@@ -2,56 +2,71 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Moving Images</title>
   <style>
-    body {
+    :body {
       font-family: Arial, sans-serif;
       margin: 20px;
-      background-image: url('https://via.placeholder.com/200x100/eeeeee/999999?text=BG');
-      background-repeat: repeat-x;
-      background-position: 0 0;
       min-height: 600px;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          #eeeeee 0,
+          #eeeeee 40px,
+          #dddddd 40px,
+          #dddddd 80px
+        );
+      background-position: 0 0;
     }
+
     button {
       margin-right: 6px;
     }
+
     img {
       position: absolute;
       width: 100px;
       height: 80px;
       border: 1px solid #ccc;
+      object-fit: cover;
     }
-    #myImg01 { top: 140px; left: 40px; }
-    #myImg02 { top: 420px; left: 680px; }
+
+    #myImg01 {
+      top: 140px;
+      left: 40px;
+      background: #bde5ff;
+    }
+
+    #myImg02 {
+      top: 420px;
+      left: 680px;
+      background: #ffcdbd;
+    }
   </style>
 </head>
 <body>
-  <h2 align="center">t2a30-moving-images.html</h2>
+  <h2 align="center">t2a24-maze-hayden.html</h2>
 
   <p>
     <a href="https://www.w3schools.com/js/js_htmldom_css.asp">
-      Good reference to changing CSS with JavaScript
+      Reference: changing CSS with JavaScript
     </a>
   </p>
 
-  <p>Note: Auto Background Left starts/stops the background. Right and Down move the images once.</p>
+  <p>
+    Use the buttons or the arrow keys. Press
+    <strong>Auto Background Left</strong> again to stop the animation.
+  </p>
 
-  <h4>Example input/output code</h4>
-  <pre>
-let left = 100;
-left += 20;
-myImg.style.left = left + "px";
-  </pre>
-
-  <h4>Example working code</h4>
-
-  <button id="autoBgLeftBtn">Auto Background Left</button>
+  <button id="autoBgLeftBtn" aria-pressed="false">
+    Auto Background Left
+  </button>
   <button id="rightBtn">Right</button>
   <button id="downBtn">Down</button>
 
-  <img id="myImg01" src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg01" alt="myImg01">
-  <img id="myImg02" src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg02" alt="myImg02">
+  <img id="myImg01" alt="Blue game character">
+  <img id="myImg02" alt="Orange game character">
 
   <script>
     const imgs = [
@@ -59,33 +74,81 @@ myImg.style.left = left + "px";
       document.getElementById("myImg02")
     ];
 
+    const autoBgLeftBtn = document.getElementById("autoBgLeftBtn");
     let bgTimer = null;
     let bgPos = 0;
 
-    document.getElementById("autoBgLeftBtn").addEventListener("click", function () {
+    const positions = imgs.map((img) => {
+      const rect = img.getBoundingClientRect();
+      return {
+        x: rect.left,
+        y: rect.top
+      };
+    });
+
+    function moveImages(dx, dy) {
+      imgs.forEach((img, index) => {
+        positions[index].x += dx;
+        positions[index].y += dy;
+
+        const maxX = window.innerWidth - img.offsetWidth;
+        const maxY = window.innerHeight - img.offsetHeight;
+
+        positions[index].x = Math.max(0, Math.min(maxX, positions[index].x));
+        positions[index].y = Math.max(0, Math.min(maxY, positions[index].y));
+
+        img.style.left = positions[index].x + "px";
+        img.style.top = positions[index].y + "px";
+      });
+    }
+
+    autoBgLeftBtn.addEventListener("click", function () {
       if (bgTimer) {
         clearInterval(bgTimer);
         bgTimer = null;
+        autoBgLeftBtn.setAttribute("aria-pressed", "false");
         return;
       }
+
       bgTimer = setInterval(function () {
         bgPos -= 2;
-        document.body.style.backgroundPositionX = bgPos + "px";
+        document.body.style.backgroundPosition = bgPos + "px 0";
       }, 30);
+
+      autoBgLeftBtn.setAttribute("aria-pressed", "true");
     });
 
     document.getElementById("rightBtn").addEventListener("click", function () {
-      imgs.forEach(function (img) {
-        const left = parseInt(img.style.left || getComputedStyle(img).left, 10);
-        img.style.left = (left + 20) + "px";
-      });
+      moveImages(20, 0);
     });
 
     document.getElementById("downBtn").addEventListener("click", function () {
-      imgs.forEach(function (img) {
-        const top = parseInt(img.style.top || getComputedStyle(img).top, 10);
-        img.style.top = (top + 20) + "px";
-      });
+      moveImages(0, 20);
+    });
+
+    window.addEventListener("keydown", function (event) {
+      switch (event.key) {
+        case "ArrowRight":
+          moveImages(20, 0);
+          break;
+        case "ArrowLeft":
+          moveImages(-20, 0);
+          break;
+        case "ArrowDown":
+          moveImages(0, 20);
+          break;
+        case "ArrowUp":
+          moveImages(0, -20);
+          break;
+        default:
+          return;
+      }
+
+      event.preventDefault();
+    });
+
+    window.addEventListener("resize", function () {
+      moveImages(0, 0);
     });
   </script>
 </body>
