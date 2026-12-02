@@ -8,26 +8,36 @@
     body {
       font-family: Arial, sans-serif;
       margin: 20px;
-      background-image: url('https://via.placeholder.com/200x100/eeeeee/999999?text=BG');
-      background-repeat: repeat-x;
-      background-position: 0 0;
+      background: #eee
+        url("https://via.placeholder.com/200x100/eeeeee/999999?text=BG")
+        repeat-x 0 0;
       min-height: 600px;
     }
+
     button {
       margin-right: 6px;
     }
+
     img {
       position: absolute;
       width: 100px;
       height: 80px;
       border: 1px solid #ccc;
     }
-    #myImg01 { top: 140px; left: 40px; }
-    #myImg02 { top: 420px; left: 680px; }
+
+    #myImg01 {
+      top: 140px;
+      left: 40px;
+    }
+
+    #myImg02 {
+      top: 420px;
+      left: 680px;
+    }
   </style>
 </head>
 <body>
-  <h2 align="center">t2a30-moving-images.html</h2>
+  <h2 align="center">Moving Images</h2>
 
   <p>
     <a href="https://www.w3schools.com/js/js_htmldom_css.asp">
@@ -35,50 +45,102 @@
     </a>
   </p>
 
-  <p>Note: Auto Background Left starts/stops the background. Right and Down move only the right image.</p>
+  <p>
+    The background control starts and stops the scrolling.
+    The right and down controls move only the right image.
+  </p>
 
   <h4>Example input/output code</h4>
-  <pre>
-let left = 100;
+  <pre>let left = 100;
 left += 20;
-myImg.style.left = left + "px";
-  </pre>
+myImg.style.left = left + "px";</pre>
 
-  <h4>Example working code</h4>
+  <button id="autoBgLeftBtn" aria-pressed="false">
+    Start Background
+  </button>
+  <button id="rightBtn">Move Right</button>
+  <button id="downBtn">Move Down</button>
 
-  <button id="autoBgLeftBtn">Auto Background Left</button>
-  <button id="rightBtn">Right</button>
-  <button id="downBtn">Down</button>
-
-  <img id="myImg01" src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg01" alt="myImg01">
-  <img id="myImg02" src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg02" alt="myImg02">
+  <img
+    id="myImg01"
+    src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg01"
+    alt="First example image"
+  >
+  <img
+    id="myImg02"
+    src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg02"
+    alt="Movable example image"
+  >
 
   <script>
     const rightImg = document.getElementById("myImg02");
+    const backgroundButton =
+      document.getElementById("autoBgLeftBtn");
 
-    let bgTimer = null;
-    let bgPos = 0;
+    let backgroundFrame = null;
+    let backgroundPosition = 0;
+    let rightPosition = rightImg.offsetLeft;
+    let downPosition = rightImg.offsetTop;
 
-    document.getElementById("autoBgLeftBtn").addEventListener("click", function () {
-      if (bgTimer) {
-        clearInterval(bgTimer);
-        bgTimer = null;
+    function updateRightImage() {
+      rightImg.style.left = `${rightPosition}px`;
+      rightImg.style.top = `${downPosition}px`;
+    }
+
+    function animateBackground() {
+      backgroundPosition -= 2;
+      document.body.style.backgroundPositionX =
+        `${backgroundPosition}px`;
+
+      backgroundFrame =
+        requestAnimationFrame(animateBackground);
+    }
+
+    backgroundButton.addEventListener("click", function () {
+      if (backgroundFrame !== null) {
+        cancelAnimationFrame(backgroundFrame);
+        backgroundFrame = null;
+        backgroundButton.textContent = "Start Background";
+        backgroundButton.setAttribute("aria-pressed", "false");
         return;
       }
-      bgTimer = setInterval(function () {
-        bgPos -= 2;
-        document.body.style.backgroundPositionX = bgPos + "px";
-      }, 30);
+
+      backgroundButton.textContent = "Stop Background";
+      backgroundButton.setAttribute("aria-pressed", "true");
+
+      if (!window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches) {
+        animateBackground();
+      }
     });
 
-    document.getElementById("rightBtn").addEventListener("click", function () {
-      const left = parseInt(rightImg.style.left || getComputedStyle(rightImg).left, 10);
-      rightImg.style.left = (left + 20) + "px";
-    });
+    document.getElementById("rightBtn")
+      .addEventListener("click", function () {
+        const limit =
+          document.documentElement.clientWidth -
+          rightImg.offsetWidth;
 
-    document.getElementById("downBtn").addEventListener("click", function () {
-      const top = parseInt(rightImg.style.top || getComputedStyle(rightImg).top, 10);
-      rightImg.style.top = (top + 20) + "px";
+        rightPosition = Math.min(rightPosition + 20, limit);
+        updateRightImage();
+      });
+
+    document.getElementById("downBtn")
+      .addEventListener("click", function () {
+        const limit =
+          document.documentElement.clientHeight -
+          rightImg.offsetHeight;
+
+        downPosition = Math.min(downPosition + 20, limit);
+        updateRightImage();
+      });
+
+    window.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowRight") {
+        document.getElementById("rightBtn").click();
+      } else if (event.key === "ArrowDown") {
+        document.getElementById("downBtn").click();
+      }
     });
   </script>
 </body>
