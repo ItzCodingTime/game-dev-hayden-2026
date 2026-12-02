@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Moving Images</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background-image: url('https://via.placeholder.com/200x100/eeeeee/999999?text=BG');
+      background-repeat: repeat-x;
+      background-position: 0 0;
+      min-height: 600px;
+    }
+    button {
+      margin-right: 6px;
+    }
+    img {
+      position: absolute;
+      width: 100px;
+      height: 80px;
+      border: 1px solid #ccc;
+    }
+    #myImg01 { top: 140px; left: 40px; }
+    #myImg02 { top: 420px; left: 680px; }
+  </style>
+</head>
+<body>
+  <h2 align="center">t2a30-moving-images.html</h2>
+
+  <p>
+    <a href="https://www.w3schools.com/js/js_htmldom_css.asp">
+      Good reference to changing CSS with JavaScript
+    </a>
+  </p>
+
+  <p>Note: Auto Background Left starts/stops the background. Right and Down move the images once.</p>
+
+  <h4>Example input/output code</h4>
+  <pre>
+let left = 100;
+left += 20;
+myImg.style.left = left + "px";
+  </pre>
+
+  <h4>Example working code</h4>
+
+  <button id="autoBgLeftBtn">Auto Background Left</button>
+  <button id="rightBtn">Right</button>
+  <button id="downBtn">Down</button>
+
+  <img id="myImg01" src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg01" alt="myImg01">
+  <img id="myImg02" src="https://via.placeholder.com/100x80/ffffff/666666?text=myImg02" alt="myImg02">
+
+  <script>
+    const imgs = [
+      document.getElementById("myImg01"),
+      document.getElementById("myImg02")
+    ];
+
+    let bgTimer = null;
+    let bgPos = 0;
+
+    document.getElementById("autoBgLeftBtn").addEventListener("click", function () {
+      if (bgTimer) {
+        clearInterval(bgTimer);
+        bgTimer = null;
+        return;
+      }
+      bgTimer = setInterval(function () {
+        bgPos -= 2;
+        document.body.style.backgroundPositionX = bgPos + "px";
+      }, 30);
+    });
+
+    document.getElementById("rightBtn").addEventListener("click", function () {
+      imgs.forEach(function (img) {
+        const left = parseInt(img.style.left || getComputedStyle(img).left, 10);
+        img.style.left = (left + 20) + "px";
+      });
+    });
+
+    document.getElementById("downBtn").addEventListener("click", function () {
+      imgs.forEach(function (img) {
+        const top = parseInt(img.style.top || getComputedStyle(img).top, 10);
+        img.style.top = (top + 20) + "px";
+      });
+    });
+  </script>
+</body>
+</html>
