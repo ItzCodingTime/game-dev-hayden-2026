@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Flappy Hayden</title>
 
   <style>
     :root {
-      --control-height: 44px;
+      --control-size: 44px;
     }
 
     * {
@@ -19,7 +19,7 @@
       margin: 0;
       overflow: hidden;
       font-family: Arial, sans-serif;
-      background: #eeeeee;
+      background: #eee;
     }
 
     h1 {
@@ -41,7 +41,7 @@
 
     button {
       min-width: 80px;
-      min-height: var(--control-height);
+      min-height: var(--control-size);
       padding: 8px 12px;
       border: 1px solid #777;
       border-radius: 6px;
@@ -61,21 +61,11 @@
       border: 1px solid #ccc;
       user-select: none;
     }
-
-    #myImg01 {
-      left: 80px;
-      top: 160px;
-    }
-
-    #myImg02 {
-      left: min(620px, calc(100vw - 120px));
-      top: min(380px, calc(100vh - 100px));
-    }
   </style>
 </head>
 
 <body>
-  <h1>t2a29-flappy-hayden.html</h1>
+  <h1>Flappy Hayden</h1>
 
   <p class="instructions">
     Use the arrow keys or buttons to move the images.
@@ -94,8 +84,8 @@
 
   <script>
     const images = [
-      document.getElementById("myImg01"),
-      document.getElementById("myImg02")
+      document.querySelector("#myImg01"),
+      document.querySelector("#myImg02")
     ];
 
     const movement = {
@@ -107,64 +97,70 @@
 
     function moveImages(horizontalChange, verticalChange) {
       for (const image of images) {
-        const rectangle = image.getBoundingClientRect();
+        const left = image.offsetLeft + horizontalChange;
+        const top = image.offsetTop + verticalChange;
 
-        const nextLeft = rectangle.left + horizontalChange;
-        const nextTop = rectangle.top + verticalChange;
+        const maximumLeft =
+          document.documentElement.clientWidth - image.offsetWidth;
 
-        const maximumLeft = document.documentElement.clientWidth -
-          image.offsetWidth;
-
-        const maximumTop = document.documentElement.clientHeight -
-          image.offsetHeight;
+        const maximumTop =
+          document.documentElement.clientHeight - image.offsetHeight;
 
         image.style.left =
-          `${Math.max(0, Math.min(nextLeft, maximumLeft))}px`;
+          `${Math.max(0, Math.min(left, maximumLeft))}px`;
 
         image.style.top =
-          `${Math.max(0, Math.min(nextTop, maximumTop))}px`;
+          `${Math.max(0, Math.min(top, maximumTop))}px`;
       }
     }
 
     function resetImages() {
+      const width = document.documentElement.clientWidth;
+      const height = document.documentElement.clientHeight;
+
       images[0].style.left = "80px";
       images[0].style.top = "160px";
 
       images[1].style.left =
-        `${Math.min(620, window.innerWidth - 120)}px`;
+        `${Math.max(0, Math.min(620, width - 120))}px`;
 
       images[1].style.top =
-        `${Math.min(380, window.innerHeight - 100)}px`;
+        `${Math.max(0, Math.min(380, height - 100))}px`;
     }
 
-    document.addEventListener("keydown", (event) => {
-      const movementChange = movement[event.key];
+    document.addEventListener("keydown", event => {
+      const change = movement[event.key];
 
-      if (movementChange) {
-        event.preventDefault();
-        moveImages(...movementChange);
+      if (!change) {
+        return;
       }
+
+      event.preventDefault();
+      moveImages(...change);
     });
 
-    document.getElementBy("leftBtn").addEventListener("click", () => {
-      moveImages(-20, 0);
-    });
+    const buttonChanges = [
+      ["leftBtn", -20, 0],
+      ["rightBtn", 20, 0],
+      ["upBtn", 0, -20],
+      ["downBtn", 0, 20]
+    ];
 
-    document.getElementById("rightBtn").addEventListener("click", () => {
-      moveImages(20, 0);
-    });
+    for (const [buttonId, horizontal, vertical] of buttonChanges) {
+      document
+        .getElementById(buttonId)
+        .addEventListener("click", () =>
+          moveImages(horizontal, vertical)
+        );
+    }
 
-    document.getElementById("upBtn").addEventListener("click", () => {
-      moveImages(0, -20);
-    });
-
-    document.getElementById("downBtn").addEventListener("click", () => {
-      moveImages(0, 20);
-    });
-
-    document.getElementById("resetBtn").addEventListener("click", resetImages);
+    document
+      .getElementById("resetBtn")
+      .addEventListener("click", resetImages);
 
     window.addEventListener("resize", resetImages);
+
+    resetImages();
   </script>
 </body>
 </html>
