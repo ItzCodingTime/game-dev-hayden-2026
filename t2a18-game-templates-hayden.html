@@ -8,7 +8,7 @@
   <style>
     :root {
       --player-left: 50px;
-      --player-top: 200px;
+      --player-top: 220px;
     }
 
     * {
@@ -20,6 +20,7 @@
       min-height: 100vh;
       overflow: hidden;
       background: #9dcdf1 url("myBackground01.jpg") repeat;
+      background-position: 0 0;
       font-family: Arial, sans-serif;
     }
 
@@ -32,7 +33,10 @@
       position: absolute;
       width: clamp(70px, 10vw, 100px);
       height: clamp(56px, 8vw, 80px);
-      object-fit: contain;
+      object-fit: cover;
+      object-position: center;
+      border-radius: 8px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
       user-select: none;
       -webkit-user-drag: none;
     }
@@ -40,6 +44,7 @@
     #myImg01 {
       top: var(--player-top);
       left: var(--player-left);
+      z-index: 3;
     }
 
     #myImg02 {
@@ -90,9 +95,10 @@
 
     #status {
       position: absolute;
-      top: 145px;
+      top: 155px;
       left: 20px;
       z-index: 10;
+      max-width: calc(100vw - 40px);
       margin: 8px 0 0;
       padding: 6px 10px;
       border-radius: 4px;
@@ -105,32 +111,46 @@
       background: #ffe1e1;
       color: #9a1c1c;
     }
+
+    @media (max-width: 600px) {
+      :root {
+        --player-top: 250px;
+      }
+
+      #myImg02 { left: 140px; }
+      #myImg03 { left: 260px; }
+      #myImg04 { left: 380px; }
+    }
   </style>
 </head>
 
 <body id="myBody">
   <h1>t2a18-game-templates-hayden</h1>
 
-  <img id="myImg01" class="game-image" src="myImg01.jpg" alt="Player">
-  <img id="myImg02" class="game-image" src="myImg02.jpg" alt="Obstacle">
-  <img id="myImg03" class="game-image" src="myImg03.jpg" alt="Object 3">
-  <img id="myImg04" class="game-image" src="myImg04.jpg" alt="Object 4">
+  <img id="myImg01" class="game-image" alt="Player" width="100" height="80">
+  <img id="myImg02" class="game-image" alt="Obstacle" width="100" height="80">
+  <img id="myImg03" class="game-image" alt="Object 3" width="100" height="80">
+  <img id="myImg04" class="game-image" alt="Object 4" width="100" height="80">
 
   <div id="controls" aria-label="Game controls">
     <button id="backgroundButton" type="button" aria-pressed="false">
       Toggle Moving Background
     </button>
 
-    <button id="moveLeftButton" type="button">
+    <button id="moveLeftButton" type="button" aria-label="Move player left">
       Move Left
     </button>
 
-    <button id="moveRightButton" type="button">
+    <button id="moveRightButton" type="button" aria-label="Move player right">
       Move Right
     </button>
 
     <button id="resetButton" type="button">
       Reset Player
+    </button>
+
+    <button id="randomizeButton" type="button">
+      Randomize Images
     </button>
   </div>
 
@@ -145,13 +165,23 @@
     const backgroundButton = document.getElementById("backgroundButton");
 
     let backgroundOffset = 0;
-    let backgroundClock = null;
+    let backgroundAnimationId = null;
     let collisionActive = false;
 
-    function getRectangle(elementId) {
-      const element = document.getElementById(elementId);
-      const rect = element.getBoundingClientRect();
+    const imageSeeds = ["player-01", "obstacle-02", "object-03", "object-04"];
 
+    function randomizeImages() {
+      document.querySelectorAll(".game-image").forEach((image, index) => {
+        const randomPart = Math.floor(Math.random() * 100000);
+        const seed = `${imageSeeds[index]}-${randomPart}`;
+        image.src = `https://picsum.photos/seed/${encodeURIComponent(seed)}/200/160.jpg`;
+      });
+
+      setStatus("Four random game images loaded.");
+    }
+
+    function getRectangle(elementId) {
+      const rect = document.getElementById(elementId).getBoundingClientRect();
       return {
         left: rect.left,
         right: rect.right,
@@ -184,7 +214,10 @@
     }
 
     function checkForCollision() {
-      if (!rectanglesOverlap("myImg01", "myImg02")) {
+      const obstacleIds = ["myImg02", "myImg03", "myImg04"];
+      const hitObstacle = obstacleIds.some((id) => rectanglesOverlap("myImg01", id));
+
+      if (!hitObstacle) {
         if (collisionActive) {
           collisionActive = false;
           setStatus("Safe — keep moving!");
@@ -194,8 +227,8 @@
 
       if (!collisionActive) {
         collisionActive = true;
-        setStatus("You hit the obstacle! Player returned to the start.", true);
-        resetPlayer();
+        player.style.left = "50px";
+        setStatus("You hit an object! Player returned to the start.", true);
       }
     }
 
@@ -204,25 +237,20 @@
       const maxLeft = window.innerWidth - player.offsetWidth;
       const newLeft = Math.max(0, Math.min(currentLeft + distance, maxLeft));
 
-      player.style.left = newLeft + "px";
+      player.style.left = `${newLeft}px`;
       checkForCollision();
 
       if (!collisionActive) {
-        setStatus("Player position: " + Math.round(newLeft) + "px");
+        setStatus(`Player position: ${Math.round(newLeft)}px`);
       }
     }
 
-    document.getElementById("moveLeftButton").addEventListener("click", function () {
-      movePlayer(-10);
-    });
-
-    document.getElementById("moveRightButton").addEventListener("click", function () {
-      movePlayer(10);
-    });
-
+    document.getElementById("moveLeftButton").addEventListener("click", () => movePlayer(-10));
+    document.getElementById("moveRightButton").addEventListener("click", () => movePlayer(10));
     document.getElementById("resetButton").addEventListener("click", resetPlayer);
+    document.getElementById("randomizeButton").addEventListener("click", randomizeImages);
 
-    document.addEventListener("keydown", function (event) {
+    document.addEventListener("keydown", (event) => {
       if (event.key === "ArrowRight") {
         event.preventDefault();
         movePlayer(10);
@@ -232,32 +260,49 @@
       }
     });
 
-    backgroundButton.addEventListener("click", function () {
-      if (backgroundClock !== null) {
-        clearInterval(backgroundClock);
-        backgroundClock = null;
+    function animateBackground() {
+      backgroundOffset -= 5;
+      body.style.backgroundPosition = `${backgroundOffset}px 0px`;
+
+      if (backgroundAnimationId !== null) {
+        backgroundAnimationId = requestAnimationFrame(animateBackground);
+      }
+    }
+
+    backgroundButton.addEventListener("click", () => {
+      if (backgroundAnimationId !== null) {
+        cancelAnimationFrame(backgroundAnimationId);
+        backgroundAnimationId = null;
         backgroundButton.setAttribute("aria-pressed", "false");
         setStatus("Moving background stopped.");
         return;
       }
 
-      backgroundClock = setInterval(function () {
-        backgroundOffset -= 5;
-        body.style.backgroundPosition = backgroundOffset + "px 0px";
-      }, 100);
-
       backgroundButton.setAttribute("aria-pressed", "true");
       setStatus("Moving background started.");
+      backgroundAnimationId = requestAnimationFrame(animateBackground);
     });
 
-    window.addEventListener("resize", function () {
+    window.addEventListener("resize", () => {
       const maxLeft = window.innerWidth - player.offsetWidth;
-      const currentLeft = parseInt(player.style.left, 10) || 50;
+      const currentLeft = parseFloat(player.style.left) || 50;
 
       if (currentLeft > maxLeft) {
-        player.style.left = Math.max(0, maxLeft) + "px";
+        player.style.left = `${Math.max(0, maxLeft)}px`;
+      }
+
+      checkForCollision();
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && backgroundAnimationId !== null) {
+        cancelAnimationFrame(backgroundAnimationId);
+        backgroundAnimationId = null;
+        backgroundButton.setAttribute("aria-pressed", "false");
       }
     });
+
+    randomizeImages();
   </script>
 </body>
 </html>
