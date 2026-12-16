@@ -250,7 +250,7 @@
 
     document.addEventListener("keydown", (event) => {
       if (event.key === "ArrowRight") {
-        event.preventEvent();
+        event.preventDefault();
         movePlayer(10);
       } else if (event.key === "ArrowLeft") {
         event.preventDefault();
