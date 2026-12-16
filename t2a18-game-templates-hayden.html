@@ -9,6 +9,7 @@
     :root {
       --player-left: 50px;
       --player-top: 220px;
+      --objects-left: clamp(180px, 25vw, 250px);
     }
 
     * {
@@ -49,17 +50,17 @@
 
     #myImg02 {
       top: var(--player-top);
-      left: clamp(180px, 25vw, 250px);
+      left: var(--objects-left);
     }
 
     #myImg03 {
-      top: var(--player-top);
-      left: clamp(300px, 50vw, 500px);
+      top: calc(var(--player-top) + 110px);
+      left: var(--objects-left);
     }
 
     #myImg04 {
-      top: var(--player-top);
-      left: clamp(450px, 75vw, 750px);
+      top: calc(var(--player-top) + 220px);
+      left: var(--objects-left);
     }
 
     #controls {
@@ -115,11 +116,8 @@
     @media (max-width: 600px) {
       :root {
         --player-top: 250px;
+        --objects-left: 140px;
       }
-
-      #myImg02 { left: 140px; }
-      #myImg03 { left: 260px; }
-      #myImg04 { left: 380px; }
     }
   </style>
 </head>
@@ -252,7 +250,7 @@
 
     document.addEventListener("keydown", (event) => {
       if (event.key === "ArrowRight") {
-        event.preventDefault();
+        event.preventEvent();
         movePlayer(10);
       } else if (event.key === "ArrowLeft") {
         event.preventDefault();
