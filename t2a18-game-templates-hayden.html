@@ -135,10 +135,6 @@
       Toggle Moving Background
     </button>
 
-    <button id="moveLeftButton" type="button" aria-label="Move player left">
-      Move Left
-    </button>
-
     <button id="moveRightButton" type="button" aria-label="Move player right">
       Move Right
     </button>
@@ -254,7 +250,6 @@
       }
     }
 
-    document.getElementById("moveLeftButton").addEventListener("click", () => movePlayer(-10, 0));
     document.getElementById("moveRightButton").addEventListener("click", () => movePlayer(10, 0));
     document.getElementById("moveDownButton").addEventListener("click", () => movePlayer(0, 10));
     document.getElementById("resetButton").addEventListener("click", resetPlayer);
