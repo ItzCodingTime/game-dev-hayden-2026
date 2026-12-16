@@ -143,6 +143,10 @@
       Move Right
     </button>
 
+    <button id="moveDownButton" type="button" aria-label="Move player down">
+      Move Down
+    </button>
+
     <button id="resetButton" type="button">
       Reset Player
     </button>
@@ -207,6 +211,8 @@
 
     function resetPlayer() {
       player.style.left = "50px";
+      player.style.top = getComputedStyle(document.documentElement)
+        .getPropertyValue("--player-top").trim();
       collisionActive = false;
       setStatus("Player reset. Keep going!");
     }
@@ -226,35 +232,44 @@
       if (!collisionActive) {
         collisionActive = true;
         player.style.left = "50px";
+        player.style.top = getComputedStyle(document.documentElement)
+          .getPropertyValue("--player-top").trim();
         setStatus("You hit an object! Player returned to the start.", true);
       }
     }
 
-    function movePlayer(distance) {
-      const currentLeft = player.getBoundingClientRect().left;
+    function movePlayer(horizontalDistance = 0, verticalDistance = 0) {
+      const rect = player.getBoundingClientRect();
       const maxLeft = window.innerWidth - player.offsetWidth;
-      const newLeft = Math.max(0, Math.min(currentLeft + distance, maxLeft));
+      const maxTop = window.innerHeight - player.offsetHeight;
+      const newLeft = Math.max(0, Math.min(rect.left + horizontalDistance, maxLeft));
+      const newTop = Math.max(0, Math.min(rect.top + verticalDistance, maxTop));
 
       player.style.left = `${newLeft}px`;
+      player.style.top = `${newTop}px`;
       checkForCollision();
 
       if (!collisionActive) {
-        setStatus(`Player position: ${Math.round(newLeft)}px`);
+        setStatus(`Player position: ${Math.round(newLeft)}px, ${Math.round(newTop)}px`);
       }
     }
 
-    document.getElementById("moveLeftButton").addEventListener("click", () => movePlayer(-10));
-    document.getElementById("moveRightButton").addEventListener("click", () => movePlayer(10));
+    document.getElementById("moveLeftButton").addEventListener("click", () => movePlayer(-10, 0));
+    document.getElementById("moveRightButton").addEventListener("click", () => movePlayer(10, 0));
+    document.getElementById("moveDownButton").addEventListener("click", () => movePlayer(0, 10));
     document.getElementById("resetButton").addEventListener("click", resetPlayer);
     document.getElementById("randomizeButton").addEventListener("click", randomizeImages);
 
     document.addEventListener("keydown", (event) => {
       if (event.key === "ArrowRight") {
         event.preventDefault();
-        movePlayer(10);
+        movePlayer(10, 0);
       } else if (event.key === "ArrowLeft") {
         event.preventDefault();
-        movePlayer(-10);
+        movePlayer(-10, 0);
+      } else if (event.key === "ArrowDown") {
+        event.preventDefault();
+        movePlayer(0, 10);
       }
     });
 
@@ -283,10 +298,17 @@
 
     window.addEventListener("resize", () => {
       const maxLeft = window.innerWidth - player.offsetWidth;
+      const maxTop = window.innerHeight - player.offsetHeight;
       const currentLeft = parseFloat(player.style.left) || 50;
+      const currentTop = parseFloat(player.style.top) || parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue("--player-top")
+      );
 
       if (currentLeft > maxLeft) {
         player.style.left = `${Math.max(0, maxLeft)}px`;
+      }
+      if (currentTop > maxTop) {
+        player.style.top = `${Math.max(0, maxTop)}px`;
       }
 
       checkForCollision();
